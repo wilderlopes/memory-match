@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Match Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .difficulty-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            font-weight: 500;
+        }
+
+        .difficulty-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .game-board {
+            display: grid;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .game-board.easy {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 400px;
+        }
+
+        .game-board.medium {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 400px;
+        }
+
+        .game-board.hard {
+            grid-template-columns: repeat(4, 1fr);
+            max-width: 400px;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            min-height: 80px;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            transform: rotateY(180deg);
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .card.matched .card-back::before {
+            content: '✅';
+            font-size: 1.5em;
+            color: #28a745;
+        }
+
+        .card.matched .card-back {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border-color: #28a745;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            border: 3px solid #ddd;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .card-back::before {
+            content: '❓';
+            font-size: 1.5em;
+        }
+
+        .card.matched .card-back::before {
+            content: '✅';
+            font-size: 1.5em;
+            color: #28a745;
+        }
+
+        .message {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 2px solid #bee5eb;
+        }
+
+        .message.match {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+            animation: bounce 0.5s;
+        }
+
+        .message.no-match {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeaa7;
+            animation: shake 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 60%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            80% { transform: translateY(-5px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .victory-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .victory-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .victory-modal {
+            background: white;
+            padding: 40px;
+            border-radius: 25px;
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.3s;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .victory-overlay.show .victory-modal {
+            transform: scale(1);
+        }
+
+        .victory-title {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .victory-stats {
+            margin: 20px 0;
+        }
+
+        .victory-stat {
+            margin: 10px 0;
+            font-size: 1.2em;
+        }
+
+        .loading {
+            display: none;
+            margin: 20px 0;
+            color: #666;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .stats {
+                gap: 20px;
+            }
+            
+            .card-face {
+                font-size: 1.5em;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 Memory Match</h1>
+        <p class="subtitle">Find matching pairs by flipping cards!</p>
+        
+        <div class="controls">
+            <div class="difficulty-selector">
+                <span>Difficulty:</span>
+                <button class="difficulty-btn active" data-difficulty="easy">Easy (4x4)</button>
+                <button class="difficulty-btn" data-difficulty="medium">Medium (4x6)</button>
+                <button class="difficulty-btn" data-difficulty="hard">Hard (4x8)</button>
+            </div>
+            <button class="btn" id="newGameBtn">New Game</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-number" id="moves">0</div>
+                <div class="stat-label">Moves</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="matches">0</div>
+                <div class="stat-label">Matches</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="timer">0s</div>
+                <div class="stat-label">Time</div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">Loading new game...</div>
+        
+        <div class="game-board" id="gameBoard"></div>
+        
+        <div class="message info" id="message">
+            Select difficulty and click "New Game" to start!
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="victory-overlay" id="victoryOverlay">
+        <div class="victory-modal">
+            <div class="victory-title">🎉 You Won!</div>
+            <div class="victory-stats">
+                <div class="victory-stat">
+                    Moves: <strong id="finalMoves">0</strong>
+                </div>
+                <div class="victory-stat">
+                    Time: <strong id="finalTime">0s</strong>
+                </div>
+                <div class="victory-stat">
+                    Difficulty: <strong id="finalDifficulty">Easy</strong>
+                </div>
+            </div>
+            <button class="btn" onclick="closeVictoryModal()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let currentGame = null;
+        let gameTimer = null;
+        let startTime = 0;
+        let selectedDifficulty = 'easy';
+        let isProcessing = false;
+
+        // DOM elements
+        const gameBoard = document.getElementById('gameBoard');
+        const message = document.getElementById('message');
+        const movesDisplay = document.getElementById('moves');
+        const matchesDisplay = document.getElementById('matches');
+        const timerDisplay = document.getElementById('timer');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const loading = document.getElementById('loading');
+        const victoryOverlay = document.getElementById('victoryOverlay');
+
+        // Difficulty selection
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedDifficulty = this.dataset.difficulty;
+            });
+        });
+
+        // New game button
+        newGameBtn.addEventListener('click', startNewGame);
+
+        async function startNewGame() {
+            if (isProcessing) return;
+            
+            loading.style.display = 'block';
+            gameBoard.innerHTML = '';
+            message.textContent = 'Starting new game...';
+            message.className = 'message info';
+            
+            clearInterval(gameTimer);
+            
+            try {
+                const response = await fetch('/new_game', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({difficulty: selectedDifficulty})
+                });
+                
+                const gameState = await response.json();
+                currentGame = gameState;
+                
+                setupGameBoard();
+                startTimer();
+                updateStats();
+                
+                message.textContent = 'Game started! Find all matching pairs!';
+                message.className = 'message info';
+                
+            } catch (error) {
+                console.error('Error starting new game:', error);
+                message.textContent = 'Error starting game. Please try again.';
+                message.className = 'message no-match';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function setupGameBoard() {
+            gameBoard.className = `game-board ${selectedDifficulty}`;
+            gameBoard.innerHTML = '';
+            
+            currentGame.cards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.dataset.cardId = card.id;
+                cardElement.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${card.symbol}</div>
+                `;
+                cardElement.addEventListener('click', () => flipCard(card.id));
+                gameBoard.appendChild(cardElement);
+            });
+        }
+
+        async function flipCard(cardId) {
+            if (isProcessing) return;
+            
+            const cardElement = document.querySelector(`[data-card-id="${cardId}"]`);
+            
+            // Don't flip if already flipped or matched
+            if (cardElement.classList.contains('flipped') || 
+                cardElement.classList.contains('matched') ||
+                currentGame.flipped.length >= 2) {
+                return;
+            }
+            
+            cardElement.classList.add('flipped');
+            
+            try {
+                const response = await fetch('/flip_card', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        card_id: cardId,
+                        game_state: currentGame
+                    })
+                });
+                
+                const result = await response.json();
+                currentGame = result.game_state;
+                
+                updateStats();
+                
+                if (result.match_result === 'match') {
+                    message.textContent = '🎉 Great match!';
+                    message.className = 'message match';
+                    
+                    // Mark matched cards
+                    currentGame.matched.forEach(id => {
+                        document.querySelector(`[data-card-id="${id}"]`).classList.add('matched');
+                    });
+                    
+                } else if (result.match_result === 'no_match') {
+                    message.textContent = '❌ No match. Try again!';
+                    message.className = 'message no-match';
+                    
+                    isProcessing = true;
+                    setTimeout(async () => {
+                        // Flip cards back
+                        currentGame.flipped.forEach(id => {
+                            document.querySelector(`[data-card-id="${id}"]`).classList.remove('flipped');
+                        });
+                        
+                        // Clear flipped cards from server
+                        await fetch('/clear_flipped', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({game_state: currentGame})
+                        }).then(res => res.json()).then(data => {
+                            currentGame = data.game_state;
+                        });
+                        
+                        message.textContent = 'Keep trying! You can do it!';
+                        message.className = 'message info';
+                        isProcessing = false;
+                    }, 1500);
+                }
+                
+                if (result.game_won) {
+                    showVictoryModal();
+                }
+                
+            } catch (error) {
+                console.error('Error flipping card:', error);
+                cardElement.classList.remove('flipped');
+            }
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            gameTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                timerDisplay.textContent = `${elapsed}s`;
+            }, 1000);
+        }
+
+        function updateStats() {
+            movesDisplay.textContent = currentGame.moves;
+            matchesDisplay.textContent = currentGame.matched.length / 2;
+        }
+
+        function showVictoryModal() {
+            clearInterval(gameTimer);
+            
+            document.getElementById('finalMoves').textContent = currentGame.moves;
+            document.getElementById('finalTime').textContent = `${currentGame.game_time}s`;
+            document.getElementById('finalDifficulty').textContent = 
+                selectedDifficulty.charAt(0).toUpperCase() + selectedDifficulty.slice(1);
+            
+            victoryOverlay.classList.add('show');
+        }
+
+        function closeVictoryModal() {
+            victoryOverlay.classList.remove('show');
+            setTimeout(() => startNewGame(), 300);
+        }
+
+        // Start first game automatically
+        window.addEventListener('load', () => {
+            setTimeout(startNewGame, 500);
+        });
+    </script>
+</body>
+</html>
